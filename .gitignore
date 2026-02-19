@@ -1,0 +1,47 @@
+# Environment and secrets
+.env
+.env.local
+.env.*.local
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.pyo
+.Python
+venv/
+.venv/
+env/
+*.egg-info/
+.eggs/
+dist/
+build/
+*.egg
+
+# Pipeline outputs (Pipeline for Mining Instagram Videos for Voice Model Data)
+Pipeline for Mining Instagram Videos for Voice Model Data/eval/
+Pipeline for Mining Instagram Videos for Voice Model Data/processed_audio/
+Pipeline for Mining Instagram Videos for Voice Model Data/cleaned_audio/
+Pipeline for Mining Instagram Videos for Voice Model Data/speaker_data/
+Pipeline for Mining Instagram Videos for Voice Model Data/dataset/
+Pipeline for Mining Instagram Videos for Voice Model Data/voice_dataset.csv
+Pipeline for Mining Instagram Videos for Voice Model Data/voice_dataset.json
+Pipeline for Mining Instagram Videos for Voice Model Data/voice_dataset.xlsx
+
+# OS
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# IDE / editor
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+
+# Next.js (if used elsewhere in project)
+node_modules/
+.next/
+out/
+*.zip
