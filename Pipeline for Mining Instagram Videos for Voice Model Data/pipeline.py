@@ -1,22 +1,51 @@
 """
-Voice Dataset Pipeline: process videos from a folder → extract audio, extract vocals (Demucs/GPU), standardize, split by silence into parts, transcribe each part, export CSV/JSON.
-Vocals are isolated using Demucs (GPU when available) before speaker separation. No denoise step. Final step clips audio into parts based on silence; each part gets its own row in voice_dataset.csv (part_name, audio_file, transcription, speaker, pitch, energy, emotion, segments).
+Voice Dataset Pipeline: process videos from a folder → extract audio, extract vocals (Demucs/GPU), standardize, split by silence into parts, transcribe each part, export XLSX/JSON.
+Vocals are isolated using Demucs (GPU when available) before speaker separation. No denoise step. Final step clips audio into parts based on silence; each part gets its own row in voice_dataset.xlsx (part_name, audio_file, transcription, speaker, pitch, energy, emotion, segments).
 Eval: 5% of outputs at each step copied to eval/01_extracted_audio, eval/02_vocals, eval/03_standardized, eval/04_parts.
 
-Usage (command line):
-    # Process all videos in dataset and in all subfolders (default, up to 50)
+================================================================================
+CLI USAGE
+================================================================================
+
+  python pipeline.py <videos_folder> [-n MAX_VIDEOS] [--no-recursive]
+
+  Required:
+    videos_folder    Path to a folder containing video files (.mp4, .mov, .mkv, .avi, .webm).
+                     By default, videos in all subfolders are included.
+
+  Optional:
+    -n, --max-videos N   Maximum number of videos to process. Default: 50. Use 0 for no limit.
+    --no-recursive       Only process videos directly inside videos_folder, not in subfolders.
+
+  Output:
+    voice_dataset.xlsx   Main output: one row per audio part (part_name, audio_file, transcription, ...).
+    voice_dataset.json  Same data as JSON (includes segment timestamps).
+    processed_audio/     Extracted WAV, vocals, standardized FLAC.
+    cleaned_audio/      Final part clips (FLAC) referenced in the dataset.
+    eval/               Sample outputs at each pipeline step (5% of files).
+
+  Examples:
+
+    # Process up to 50 videos from dataset and all subfolders (default)
     python pipeline.py dataset
+
+    # Process one video only (quick test)
+    python pipeline.py dataset -n 1
 
     # Process all videos in dataset and subfolders, no limit
     python pipeline.py dataset -n 0
 
-    # Process only videos in the given folder (no subfolders)
+    # Process only videos in the given folder (ignore subfolders)
     python pipeline.py dataset --no-recursive
 
+    # Process one video from a specific subfolder
+    python pipeline.py dataset/saeed_2day -n 1 --no-recursive
+
+================================================================================
 Usage (Python):
     from pipeline import VoiceDatasetPipeline
     pipeline = VoiceDatasetPipeline()
-    pipeline.run("dataset", max_videos=0, recursive=True)   # all videos in dataset and subfolders
+    pipeline.run("dataset", max_videos=0, recursive=True)
 """
 import os
 import json
@@ -182,10 +211,10 @@ class VoiceDatasetPipeline:
         # 16. Export Dataset
         self.export_dataset()
 
-    def export_dataset(self, output_file="voice_dataset.csv"):
+    def export_dataset(self, output_file="voice_dataset.xlsx"):
         print(f"--- Exporting Dataset to {output_file} ---")
         df = pd.DataFrame(self.results)
-        df.to_csv(output_file, index=False)
+        df.to_excel(output_file, index=False, engine="openpyxl")
         
         # Also export as JSON for richer segment data
         with open("voice_dataset.json", "w") as f:
@@ -194,17 +223,16 @@ class VoiceDatasetPipeline:
         print("Pipeline Complete!")
 
 if __name__ == "__main__":
-    # Usage:
-    #   python pipeline.py <dataset_folder> [-n MAX_VIDEOS] [--no-recursive]
-    # Examples:
-    #   python pipeline.py dataset              # all videos in dataset and subfolders (default max 50)
-    #   python pipeline.py dataset -n 0        # all videos, no limit
-    #   python pipeline.py dataset --no-recursive   # only videos directly in dataset/
+    # CLI: python pipeline.py <videos_folder> [-n N] [--no-recursive]
+    # See module docstring at top of file for full usage and examples.
     import argparse
-    parser = argparse.ArgumentParser(description="Run Voice Dataset Pipeline on videos from a folder")
-    parser.add_argument("videos_folder", help="Path to dataset folder (videos in it or in its subfolders)")
-    parser.add_argument("-n", "--max-videos", type=int, default=50, help="Max videos to process (0 = no limit, default: 50)")
-    parser.add_argument("--no-recursive", action="store_true", help="Only look in the given folder, not subfolders")
+    parser = argparse.ArgumentParser(
+        description="Run Voice Dataset Pipeline: extract audio from videos, isolate vocals, split by silence, transcribe (Whisper), export voice_dataset.xlsx.",
+        epilog="Examples:  pipeline.py dataset -n 1   (test 1 video)   |   pipeline.py dataset -n 0   (all videos)",
+    )
+    parser.add_argument("videos_folder", help="Folder containing video files (.mp4, .mov, .mkv, .avi, .webm)")
+    parser.add_argument("-n", "--max-videos", type=int, default=50, help="Max videos to process; 0 = no limit (default: 50)")
+    parser.add_argument("--no-recursive", action="store_true", help="Do not search subfolders; only use videos in videos_folder")
     args = parser.parse_args()
     pipeline = VoiceDatasetPipeline()
     pipeline.run(

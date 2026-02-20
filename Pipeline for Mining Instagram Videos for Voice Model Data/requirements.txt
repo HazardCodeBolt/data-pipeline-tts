@@ -4,11 +4,12 @@ numpy
 librosa
 soundfile
 noisereduce
-transformers
+openai-whisper
 pandas
 openpyxl
 demucs
-# Pin to 2.8.x to avoid torchaudio 2.9+ TorchCodec dependency (fails on Windows without FFmpeg DLLs)
+# Pin to 2.8.x to avoid torchaudio 2.9+ TorchCodec (fails on Windows without FFmpeg DLLs).
+# If you see "Could not load libtorchcodec", run: pip uninstall torchcodec -y
 torch>=2.8,<2.9
 torchaudio>=2.8,<2.9
 speechbrain
